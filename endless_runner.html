@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mini Endless Runner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:16px}.wrap{width:min(900px,100%)}h1{font-size:clamp(1.4rem,4vw,2rem);margin:0 0 8px}.hint{color:#b9c5d8;margin:0 0 12px;font-size:.95rem}canvas{width:100%;display:block;background:#b8e8ff;border:3px solid #fff;border-radius:16px;touch-action:manipulation}.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}.score{font-weight:700;font-size:1.1rem}button{border:0;border-radius:999px;padding:10px 18px;background:#fbbf24;color:#182033;font-weight:800;font-size:1rem;cursor:pointer}
+</style>
+</head>
+<body><main class="wrap"><h1>🏃 Mini Endless Runner</h1><p class="hint">Press Space / ↑ or tap the game to jump. Dodge the blocks and survive as long as you can!</p>
+<canvas id="game" width="900" height="420" aria-label="Endless runner game"></canvas>
+<div class="bar"><div class="score">Score: <span id="score">0</span> · Best: <span id="best">0</span></div><button id="restart">Start / Restart</button></div></main>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const scoreEl=document.getElementById('score'),bestEl=document.getElementById('best');
+let best=Number(localStorage.getItem('runnerBest')||0),running=false,over=false,score=0,speed=6,frames=0,obstacles=[],clouds=[];
+bestEl.textContent=best;
+const ground=350,player={x:100,y:ground-48,w:38,h:48,vy:0,onGround:true};
+function reset(){score=0;speed=6;frames=0;obstacles=[];clouds=[];player.y=ground-player.h;player.vy=0;player.onGround=true;over=false;running=true;scoreEl.textContent='0';}
+function jump(){if(!running){reset();return}if(player.onGround){player.vy=-15;player.onGround=false}}
+function end(){running=false;over=true;best=Math.max(best,Math.floor(score));localStorage.setItem('runnerBest',best);bestEl.textContent=best}
+function draw(){ctx.clearRect(0,0,900,420);
+// sky
+let g=ctx.createLinearGradient(0,0,0,420);g.addColorStop(0,'#83d7ff');g.addColorStop(1,'#e6f8ff');ctx.fillStyle=g;ctx.fillRect(0,0,900,420);
+// clouds
+ctx.fillStyle='rgba(255,255,255,.85)';for(const c of clouds){ctx.beginPath();ctx.arc(c.x,c.y,18,0,Math.PI*2);ctx.arc(c.x+20,c.y-8,22,0,Math.PI*2);ctx.arc(c.x+43,c.y,16,0,Math.PI*2);ctx.fill()}
+ctx.fillStyle='#63b66b';ctx.fillRect(0,ground,900,70);ctx.fillStyle='#397d45';ctx.fillRect(0,ground,900,7);
+// ground marks
+ctx.fillStyle='#d5ef9c';for(let x=-(frames*speed%48);x<900;x+=48)ctx.fillRect(x,ground+28,25,5);
+// player
+ctx.fillStyle='#ff7a45';ctx.fillRect(player.x,player.y,player.w,player.h);ctx.fillStyle='#fff';ctx.fillRect(player.x+25,player.y+10,7,7);ctx.fillStyle='#172033';ctx.fillRect(player.x+28,player.y+12,3,3);ctx.fillStyle='#d94d32';ctx.fillRect(player.x+5,player.y+player.h-8,13,8);ctx.fillRect(player.x+23,player.y+player.h-8,13,8);
+// obstacles
+ctx.fillStyle='#334155';for(const o of obstacles){ctx.fillRect(o.x,o.y,o.w,o.h);ctx.fillStyle='#64748b';ctx.fillRect(o.x+5,o.y+5,5,o.h-10);ctx.fillStyle='#334155'}
+if(!running){ctx.fillStyle='rgba(15,23,42,.55)';ctx.fillRect(0,0,900,420);ctx.textAlign='center';ctx.fillStyle='white';ctx.font='bold 38px system-ui';ctx.fillText(over?'Game Over!':'Ready, runner?',450,175);ctx.font='20px system-ui';ctx.fillText(over?'Tap or press Start to try again':'Tap or press Start to begin',450,215)}
+}
+function loop(){if(running){frames++;score+=.12;speed=6+Math.min(7,score/120);scoreEl.textContent=Math.floor(score);
+player.vy+=.75;player.y+=player.vy;if(player.y>=ground-player.h){player.y=ground-player.h;player.vy=0;player.onGround=true}
+if(frames%Math.max(48,Math.floor(100-speed*4))===0){let h=30+Math.random()*35;obstacles.push({x:920,y:ground-h,w:25+Math.random()*18,h})}
+if(frames%150===0)clouds.push({x:930,y:55+Math.random()*110});
+for(const o of obstacles)o.x-=speed;obstacles=obstacles.filter(o=>o.x+o.w>0);for(const c of clouds)c.x-=1.2;clouds=clouds.filter(c=>c.x>-60);
+for(const o of obstacles){if(player.x<o.x+o.w&&player.x+player.w>o.x&&player.y<o.y+o.h&&player.y+player.h>o.y){end();break}}
+}draw();requestAnimationFrame(loop)}
+canvas.addEventListener('pointerdown',jump);document.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump()}});document.getElementById('restart').addEventListener('click',reset);draw();requestAnimationFrame(loop);
+</script></body></html>
